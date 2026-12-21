@@ -12,6 +12,7 @@
     --font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  [hidden]{display:none !important}
   html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 var(--font);overflow:hidden}
   #stage{position:fixed;inset:0;background:#000}
   #video,#still{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
@@ -59,17 +60,20 @@
 <div id="bar" hidden>
   <button id="btnLive">Canlı çeviri: kapalı</button>
   <button id="btnSnap" class="primary">Çek ve çevir</button>
+  <button id="btnCam2">Fotoğraf çek</button>
   <button id="btnGallery">Galeriden seç</button>
-  <button id="btnHide">Orijinali göster</button>
+  <button id="btnHide" class="wide">Orijinali göster</button>
 </div>
 <input id="file" type="file" accept="image/*">
+<input id="cam" type="file" accept="image/*" capture="environment">
 
 <div id="start">
   <h1>Çeviri Lens</h1>
   <div class="frame"><small>Örnek</small>Kamerayı İngilizce yazıya tut, yazının üstüne Türkçesi çerçeveli olarak gelsin.</div>
   <p>Kamera yazıyı okur, Türkçeye çevirir ve İngilizce metnin üzerini kapatıp çevirisini aynı yere yazar.</p>
   <button id="btnStart" class="primary">Kamerayı aç</button>
-  <button id="btnStartGallery">Sadece fotoğraf seç</button>
+  <button id="btnStartCam" class="primary">Fotoğraf çek (telefon kamerası)</button>
+  <button id="btnStartGallery">Galeriden fotoğraf seç</button>
   <div id="err"></div>
 </div>
 
@@ -110,8 +114,15 @@
   $('#btnStart').onclick = async () => {
     $('#err').textContent = '';
     try { await startCamera(); enterApp(); }
-    catch (e) { $('#err').textContent = e.message || 'Kamera açılamadı. İzin verdiğinden emin ol.'; }
+    catch (e) {
+      const n = e && e.name;
+      $('#err').textContent = (n === 'NotAllowedError' || n === 'SecurityError')
+        ? 'Kamera izni engelli. Adres çubuğundaki simgeden Kamera iznini aç, sonra sayfayı yenile. İstersen "Fotoğraf çek" düğmesini kullan.'
+        : (e && e.message) || 'Kamera açılamadı. "Fotoğraf çek" düğmesini dene.';
+    }
   };
+  $('#btnStartCam').onclick = () => $('#cam').click();
+  $('#btnCam2').onclick = () => $('#cam').click();
   $('#btnStartGallery').onclick = () => $('#file').click();
   $('#btnGallery').onclick = () => $('#file').click();
 
@@ -288,7 +299,7 @@
   };
 
   /* ---------- galeriden ---------- */
-  $('#file').onchange = async e => {
+  const onPick = async e => {
     const f = e.target.files[0]; e.target.value = '';
     if (!f) return;
     live = false;
@@ -305,6 +316,8 @@
     };
     still.src = URL.createObjectURL(f);
   };
+  $('#file').onchange = onPick;
+  $('#cam').onchange = onPick;
 
   /* ---------- orijinali göster (basılı tut) ---------- */
   const hideBtn = $('#btnHide');
